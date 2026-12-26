@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Overpass Variable", system-ui, sans-serif;
+  /* The four palette colours */
+  --color-mist: #e9eef2;
+  --color-sky: #5191bb;
+  --color-navy: #205375;
+  --color-orange: #f66b0e;
+  /* Shades of the navy, for text and lines */
+  --color-ink: #0d2536;
+  --color-slate: #46606f;
+  --color-line: #c5d2db;
+  --color-alert: #a32411;
+}
+
+@layer base {
+  html { background: var(--color-mist); color: var(--color-ink); scroll-behavior: smooth; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--color-orange); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-md px-6 pt-0.5 font-bold transition-colors; }
+  .btn-primary { @apply bg-orange text-ink hover:bg-[#ff8434] disabled:bg-line disabled:text-slate; }
+  .btn-quiet { @apply border border-navy text-navy hover:bg-navy hover:text-white; }
+  .field { @apply min-h-12 w-full rounded-md border border-slate/60 bg-white px-3 pt-0.5 text-base text-ink; }
+  .label { @apply mb-1.5 block text-sm font-bold; }
+  .panel { @apply rounded-lg bg-white; }
+  .error { @apply rounded-md border border-alert/40 bg-[#fdf0ed] px-4 py-3 text-alert; }
+  .link { @apply font-semibold text-navy underline underline-offset-4 hover:text-ink; }
+}
+
+.route-line { stroke-dasharray: 1; animation: draw 700ms ease-out; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@page { size: A4; margin: 14mm; }
+@media print {
+  html { background: #fff; }
+  .no-print { display: none !important; }
+  .receipt { border: 1px solid var(--color-line); max-width: none !important; break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
