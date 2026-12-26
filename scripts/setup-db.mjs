@@ -18,8 +18,9 @@ if (!/^postgres(ql)?:\/\/\S+$/.test(url)) {
   stop("DATABASE_URL is not a Postgres address. It must start with postgresql:// and have no quotes or spaces.");
 }
 
-const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15_000 });
+let client;
 try {
+  client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15_000 });
   await client.connect();
 } catch (error) {
   stop(`could not connect (${error.code ?? error.message}). Check that DATABASE_URL is the address of your online database.`);
