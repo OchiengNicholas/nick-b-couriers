@@ -3,7 +3,6 @@ import Link from "next/link";
 import "@fontsource-variable/overpass";
 import "./globals.css";
 import { company } from "@/lib/company";
-import { isLive } from "@/lib/payments";
 
 export const metadata: Metadata = {
   title: { default: `${company.name}: bus tickets to Nairobi`, template: `%s | ${company.name}` },
@@ -16,11 +15,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-KE">
       <body className="flex min-h-dvh flex-col antialiased">
-        {!isLive() && (
-          <p className="no-print bg-ink px-4 py-2 text-center text-sm text-white">
-            Test site. No money is taken and tickets are not valid for travel.
-          </p>
-        )}
         <header className="no-print bg-navy text-white">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
             <Link href="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
