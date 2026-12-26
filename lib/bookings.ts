@@ -31,22 +31,22 @@ export async function createBooking(input: {
     return await transaction(async (tx) => {
       // Free seats on this bus whose unpaid hold has run out.
       const expired = await tx.query(
-        `update bookings set status = 'expired'
+        `update nickb.bookings set status = 'expired'
          where schedule_id = $1 and travel_date = $2 and status = 'pending' and hold_expires_at <= now()
          returning id`,
         [trip.schedule_id, date],
       );
       if (expired.rowCount) {
-        await tx.query("delete from booking_seats where booking_id = any($1)", [expired.rows.map((r) => r.id)]);
+        await tx.query("delete from nickb.booking_seats where booking_id = any($1)", [expired.rows.map((r) => r.id)]);
       }
       const { rows } = await tx.query(
-        `insert into bookings (reference, schedule_id, travel_date, phone, seat_count, total_kes, hold_expires_at)
+        `insert into nickb.bookings (reference, schedule_id, travel_date, phone, seat_count, total_kes, hold_expires_at)
          values ($1, $2, $3, $4, $5, $6, now() + make_interval(mins => $7)) returning id`,
         [newReference(), trip.schedule_id, date, phone, passengers.length, trip.fare_kes * passengers.length, HOLD_MINUTES],
       );
       for (const p of passengers) {
         await tx.query(
-          `insert into booking_seats (booking_id, schedule_id, travel_date, seat, passenger_name, fare_kes)
+          `insert into nickb.booking_seats (booking_id, schedule_id, travel_date, seat, passenger_name, fare_kes)
            values ($1, $2, $3, $4, $5, $6)`,
           [rows[0].id, trip.schedule_id, date, p.seat, p.name, trip.fare_kes],
         );
@@ -67,11 +67,11 @@ export async function getBooking(id: string): Promise<Booking | null> {
        b.hold_expires_at, b.paid_at, b.status = 'pending' and b.hold_expires_at > now() as held,
        to_char(s.depart_time, 'HH24:MI') as depart_time, s.bus_class, t.name as town, t.slug, t.duration_min,
        (select coalesce(json_agg(json_build_object('seat', seat, 'name', passenger_name, 'fare', fare_kes)
-          order by length(seat), seat), '[]') from booking_seats where booking_id = b.id) as seats,
-       (select json_build_object('provider', provider, 'ref', provider_ref, 'receipt', receipt_no) from payments
+          order by length(seat), seat), '[]') from nickb.booking_seats where booking_id = b.id) as seats,
+       (select json_build_object('provider', provider, 'ref', provider_ref, 'receipt', receipt_no) from nickb.payments
           where booking_id = b.id and status = 'succeeded' limit 1) as payment,
-       exists (select 1 from payments where booking_id = b.id and status = 'refund_due') as refund_due
-     from bookings b join schedules s on s.id = b.schedule_id join towns t on t.id = s.town_id
+       exists (select 1 from nickb.payments where booking_id = b.id and status = 'refund_due') as refund_due
+     from nickb.bookings b join nickb.schedules s on s.id = b.schedule_id join nickb.towns t on t.id = s.town_id
      where b.id = $1`,
     [id],
   );
@@ -80,7 +80,7 @@ export async function getBooking(id: string): Promise<Booking | null> {
 
 export async function findPaidBooking(reference: string, phone: string): Promise<string | null> {
   const { rows } = await db().query(
-    "select id from bookings where reference = $1 and phone = $2 and status = 'paid'",
+    "select id from nickb.bookings where reference = $1 and phone = $2 and status = 'paid'",
     [reference, phone],
   );
   return rows[0]?.id ?? null;
@@ -91,17 +91,17 @@ export async function cancelHold(id: string): Promise<boolean> {
   if (!isUuid(id)) return false;
   return transaction(async (tx) => {
     const { rowCount } = await tx.query(
-      "update bookings set status = 'cancelled' where id = $1 and status = 'pending'", [id],
+      "update nickb.bookings set status = 'cancelled' where id = $1 and status = 'pending'", [id],
     );
     if (!rowCount) return false;
-    await tx.query("delete from booking_seats where booking_id = $1", [id]);
+    await tx.query("delete from nickb.booking_seats where booking_id = $1", [id]);
     return true;
   });
 }
 
 export async function recordFailedPayment(bookingId: string, provider: string, ref: string, amount: number) {
   await db().query(
-    `insert into payments (booking_id, provider, provider_ref, amount_kes, status)
+    `insert into nickb.payments (booking_id, provider, provider_ref, amount_kes, status)
      values ($1, $2, $3, $4, 'failed') on conflict do nothing`,
     [bookingId, provider, ref, amount],
   );
@@ -114,26 +114,26 @@ export async function recordFailedPayment(bookingId: string, provider: string, r
  */
 export async function confirmPayment(bookingId: string, provider: string, ref: string, amount: number, receipt?: string) {
   return transaction(async (tx) => {
-    const { rows } = await tx.query("select status, total_kes, seat_count from bookings where id = $1 for update", [bookingId]);
+    const { rows } = await tx.query("select status, total_kes, seat_count from nickb.bookings where id = $1 for update", [bookingId]);
     const booking = rows[0];
     if (!booking) throw new Error("Booking not found");
-    const seen = await tx.query("select status from payments where provider = $1 and provider_ref = $2", [provider, ref]);
+    const seen = await tx.query("select status from nickb.payments where provider = $1 and provider_ref = $2", [provider, ref]);
     if (seen.rows[0]) {
       // The M-Pesa code can arrive after a status check has already confirmed the payment.
       if (receipt) {
-        await tx.query("update payments set receipt_no = $3 where provider = $1 and provider_ref = $2", [provider, ref, receipt]);
+        await tx.query("update nickb.payments set receipt_no = $3 where provider = $1 and provider_ref = $2", [provider, ref, receipt]);
       }
       return seen.rows[0].status as "succeeded" | "failed" | "refund_due";
     }
 
-    const seats = await tx.query("select count(*)::int as n from booking_seats where booking_id = $1", [bookingId]);
+    const seats = await tx.query("select count(*)::int as n from nickb.booking_seats where booking_id = $1", [bookingId]);
     const ok = booking.status === "pending" && seats.rows[0].n === booking.seat_count && amount === booking.total_kes;
     const status = ok ? "succeeded" : "refund_due";
     await tx.query(
-      "insert into payments (booking_id, provider, provider_ref, amount_kes, status, receipt_no) values ($1, $2, $3, $4, $5, $6)",
+      "insert into nickb.payments (booking_id, provider, provider_ref, amount_kes, status, receipt_no) values ($1, $2, $3, $4, $5, $6)",
       [bookingId, provider, ref, amount, status, receipt ?? null],
     );
-    if (ok) await tx.query("update bookings set status = 'paid', paid_at = now() where id = $1", [bookingId]);
+    if (ok) await tx.query("update nickb.bookings set status = 'paid', paid_at = now() where id = $1", [bookingId]);
     return status;
   });
 }

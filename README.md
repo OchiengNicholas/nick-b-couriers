@@ -37,7 +37,7 @@ If money arrives after a booking's seats were released, no ticket is issued and 
 
 ```sql
 select b.reference, b.phone, p.amount_kes, p.receipt_no
-from payments p join bookings b on b.id = p.booking_id where p.status = 'refund_due';
+from nickb.payments p join nickb.bookings b on b.id = p.booking_id where p.status = 'refund_due';
 ```
 
 ## Before real passengers use it
@@ -47,16 +47,16 @@ Change them in your database's SQL editor. For example:
 
 ```sql
 -- Change a fare
-update schedules set fare_kes = 1800
-where town_id = (select id from towns where slug = 'mombasa') and depart_time = '06:30';
+update nickb.schedules set fare_kes = 1800
+where town_id = (select id from nickb.towns where slug = 'mombasa') and depart_time = '06:30';
 
 -- Stop selling a departure (never delete one that has bookings)
-update schedules set active = false
-where town_id = (select id from towns where slug = 'mombasa') and depart_time = '19:00';
+update nickb.schedules set active = false
+where town_id = (select id from nickb.towns where slug = 'mombasa') and depart_time = '19:00';
 
 -- Add a departure
-insert into schedules (town_id, depart_time, bus_class, fare_kes)
-select id, '08:00', 'standard', 1700 from towns where slug = 'mombasa';
+insert into nickb.schedules (town_id, depart_time, bus_class, fare_kes)
+select id, '08:00', 'standard', 1700 from nickb.towns where slug = 'mombasa';
 ```
 
 - Seat layouts are in `lib/seats.ts`.
@@ -66,10 +66,10 @@ select id, '08:00', 'standard', 1700 from towns where slug = 'mombasa';
 
 ```sql
 select bs.seat, bs.passenger_name, b.phone, b.reference
-from booking_seats bs
-join bookings b on b.id = bs.booking_id and b.status = 'paid'
-join schedules s on s.id = b.schedule_id
-join towns t on t.id = s.town_id
+from nickb.booking_seats bs
+join nickb.bookings b on b.id = bs.booking_id and b.status = 'paid'
+join nickb.schedules s on s.id = b.schedule_id
+join nickb.towns t on t.id = s.town_id
 where t.slug = 'mombasa' and b.travel_date = '2027-01-10' and s.depart_time = '06:30'
 order by length(bs.seat), bs.seat;
 ```

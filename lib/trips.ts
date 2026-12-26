@@ -21,7 +21,7 @@ const seatTaken = `(b.status = 'paid' or (b.status = 'pending' and b.hold_expire
 export async function getTowns(): Promise<Town[]> {
   const { rows } = await db().query(
     `select t.slug, t.name, t.county, t.lat, t.lng, t.road_km, t.duration_min, min(s.fare_kes) as fare_from
-     from towns t join schedules s on s.town_id = t.id and s.active
+     from nickb.towns t join nickb.schedules s on s.town_id = t.id and s.active
      group by t.id order by t.name`,
   );
   return rows;
@@ -30,9 +30,9 @@ export async function getTowns(): Promise<Town[]> {
 export async function getTrips(slug: string, date: string): Promise<(Trip & { taken: number })[]> {
   const { rows } = await db().query(
     `select ${tripColumns},
-       (select count(*)::int from booking_seats bs join bookings b on b.id = bs.booking_id
+       (select count(*)::int from nickb.booking_seats bs join nickb.bookings b on b.id = bs.booking_id
         where bs.schedule_id = s.id and bs.travel_date = $2 and ${seatTaken}) as taken
-     from schedules s join towns t on t.id = s.town_id
+     from nickb.schedules s join nickb.towns t on t.id = s.town_id
      where t.slug = $1 and s.active order by s.depart_time`,
     [slug, date],
   );
@@ -41,7 +41,7 @@ export async function getTrips(slug: string, date: string): Promise<(Trip & { ta
 
 export async function getTrip(scheduleId: number): Promise<Trip | null> {
   const { rows } = await db().query(
-    `select ${tripColumns} from schedules s join towns t on t.id = s.town_id where s.id = $1 and s.active`,
+    `select ${tripColumns} from nickb.schedules s join nickb.towns t on t.id = s.town_id where s.id = $1 and s.active`,
     [scheduleId],
   );
   return rows[0] ?? null;
@@ -49,7 +49,7 @@ export async function getTrip(scheduleId: number): Promise<Trip | null> {
 
 export async function getTakenSeats(scheduleId: number, date: string): Promise<string[]> {
   const { rows } = await db().query(
-    `select bs.seat from booking_seats bs join bookings b on b.id = bs.booking_id
+    `select bs.seat from nickb.booking_seats bs join nickb.bookings b on b.id = bs.booking_id
      where bs.schedule_id = $1 and bs.travel_date = $2 and ${seatTaken}`,
     [scheduleId, date],
   );

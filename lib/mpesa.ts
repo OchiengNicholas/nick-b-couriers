@@ -68,7 +68,7 @@ export async function sendPrompt(booking: Booking, phone: string): Promise<strin
   // Claim the right to send first, so a double tap cannot send two prompts.
   // The hold is also stretched to leave time to answer, up to 20 minutes after booking.
   const claim = await db().query(
-    `update bookings set prompt_sent_at = now(), hold_expires_at = greatest(hold_expires_at, now() + interval '3 minutes')
+    `update nickb.bookings set prompt_sent_at = now(), hold_expires_at = greatest(hold_expires_at, now() + interval '3 minutes')
      where id = $1 and status = 'pending' and hold_expires_at > now() and created_at > now() - interval '20 minutes'
        and (prompt_sent_at is null or prompt_sent_at < now() - make_interval(secs => $2))`,
     [booking.id, PROMPT_WAIT_SECONDS],
@@ -98,7 +98,7 @@ export async function sendPrompt(booking: Booking, phone: string): Promise<strin
     return "M-Pesa could not send the prompt. Check the number and try again.";
   }
   await db().query(
-    `insert into mpesa_requests (checkout_request_id, booking_id, phone, amount_kes)
+    `insert into nickb.mpesa_requests (checkout_request_id, booking_id, phone, amount_kes)
      values ($1, $2, $3, $4) on conflict do nothing`,
     [reply.CheckoutRequestID, booking.id, phone, booking.total_kes],
   );
@@ -106,13 +106,13 @@ export async function sendPrompt(booking: Booking, phone: string): Promise<strin
 }
 
 const allowNewPrompt = (bookingId: string) =>
-  db().query("update bookings set prompt_sent_at = null where id = $1", [bookingId]);
+  db().query("update nickb.bookings set prompt_sent_at = null where id = $1", [bookingId]);
 
 /** Saves the outcome of a prompt. Used by both the callback and the status check. */
 export async function settle(
   bookingId: string, checkoutId: string, result: { code: string; amount?: number; receipt?: string },
 ) {
-  const { rows } = await db().query("select amount_kes from mpesa_requests where checkout_request_id = $1 and booking_id = $2", [checkoutId, bookingId]);
+  const { rows } = await db().query("select amount_kes from nickb.mpesa_requests where checkout_request_id = $1 and booking_id = $2", [checkoutId, bookingId]);
   if (result.code === "0") {
     const amount = result.amount ?? rows[0]?.amount_kes;
     if (amount === undefined) throw new Error("M-Pesa payment without an amount");
@@ -120,7 +120,7 @@ export async function settle(
     if (outcome === "refund_due") console.error("Refund due for booking", bookingId, "M-Pesa receipt", result.receipt ?? "unknown");
   }
   const { rowCount } = await db().query(
-    `update mpesa_requests set status = $2, result_code = $3
+    `update nickb.mpesa_requests set status = $2, result_code = $3
      where checkout_request_id = $1 and status <> 'succeeded' and status <> $2`,
     [checkoutId, result.code === "0" ? "succeeded" : "failed", result.code],
   );
@@ -134,14 +134,14 @@ export async function promptState(bookingId: string): Promise<PromptState> {
   const latest = async () =>
     (await db().query(
       `select checkout_request_id as id, status, result_code, created_at < now() - interval '15 minutes' as stale
-       from mpesa_requests where booking_id = $1 order by created_at desc limit 1`, [bookingId],
+       from nickb.mpesa_requests where booking_id = $1 order by created_at desc limit 1`, [bookingId],
     )).rows[0];
 
   let request = await latest();
   if (!request) return { status: "none" };
   if (request.status === "pending") {
     const due = await db().query(
-      `update mpesa_requests set checked_at = now() where checkout_request_id = $1
+      `update nickb.mpesa_requests set checked_at = now() where checkout_request_id = $1
          and created_at < now() - interval '15 seconds'
          and (checked_at is null or checked_at < now() - interval '6 seconds')`, [request.id],
     );

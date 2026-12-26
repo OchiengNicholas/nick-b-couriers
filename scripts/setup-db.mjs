@@ -28,17 +28,17 @@ try {
   await client.query("begin");
   await client.query("select pg_advisory_xact_lock(726354)"); // one setup at a time
   await client.query(await readFile(new URL("../db/schema.sql", import.meta.url), "utf8"));
-  const { rows } = await client.query("select count(*)::int as n from towns");
+  const { rows } = await client.query("select count(*)::int as n from nickb.towns");
   if (rows[0].n === 0) {
     for (const [name, county, lat, lng, km] of towns) {
       const town = await client.query(
-        `insert into towns (slug, name, county, lat, lng, road_km, duration_min)
+        `insert into nickb.towns (slug, name, county, lat, lng, road_km, duration_min)
          values ($1, $2, $3, $4, $5, $6, $7) returning id`,
         [slugify(name), name, county, lat, lng, km, durationMin(km)],
       );
       for (const d of sampleDepartures(km)) {
         await client.query(
-          "insert into schedules (town_id, depart_time, bus_class, fare_kes) values ($1, $2, $3, $4)",
+          "insert into nickb.schedules (town_id, depart_time, bus_class, fare_kes) values ($1, $2, $3, $4)",
           [town.rows[0].id, d.time, d.busClass, d.fare],
         );
       }
