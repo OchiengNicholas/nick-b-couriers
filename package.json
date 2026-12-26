@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "node scripts/setup-db.mjs && next build",
+    "vercel-build": "node scripts/setup-db.mjs --deploy && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "db:setup": "node --env-file-if-exists=.env scripts/setup-db.mjs"

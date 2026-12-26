@@ -3,21 +3,32 @@ import { TripSearch } from "@/components/trip-search";
 import { databaseUrl } from "@/lib/database-url.mjs";
 import { kes } from "@/lib/format";
 import { addDays, BOOKING_WINDOW_DAYS, today } from "@/lib/time";
-import { getTowns } from "@/lib/trips";
+import { getTowns, type Town } from "@/lib/trips";
+
+function NoDatabase({ reason }: { reason: string }) {
+  return (
+    <div className="mx-auto max-w-xl px-4 py-20 sm:px-6">
+      <h1 className="text-3xl font-extrabold">Booking is not available right now</h1>
+      <p className="mt-3 text-slate">Please try again in a few minutes.</p>
+      <p className="mt-8 border-t border-line pt-4 text-sm text-slate">
+        For the site owner: {reason} In Vercel, check that a Postgres database is connected under Storage and that
+        DATABASE_URL is its address, then redeploy.
+      </p>
+    </div>
+  );
+}
 
 export default async function Home() {
-  if (!databaseUrl()) {
-    return (
-      <div className="mx-auto max-w-xl px-4 py-20 sm:px-6">
-        <h1 className="text-3xl font-extrabold">Almost ready</h1>
-        <p className="mt-3 text-slate">
-          The site is online but has no database yet. In Vercel, open this project’s Storage tab, connect a Neon
-          Postgres database, then redeploy.
-        </p>
-      </div>
-    );
+  if (!databaseUrl()) return <NoDatabase reason="No database is connected." />;
+  let towns: Town[];
+  try {
+    towns = await getTowns();
+  } catch (error) {
+    console.error("Could not read the towns", error);
+    const code = (error as { code?: string }).code;
+    // 42P01: the database answers, but the tables have not been created.
+    return <NoDatabase reason={code === "42P01" ? "The database is empty." : `The database did not answer${code ? ` (${code})` : ""}.`} />;
   }
-  const towns = await getTowns();
   const tomorrow = addDays(today(), 1);
   return (
     <>

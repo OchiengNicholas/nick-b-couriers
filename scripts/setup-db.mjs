@@ -5,23 +5,25 @@ import pg from "pg";
 import { durationMin, sampleDepartures, slugify, towns } from "../db/towns.mjs";
 import { databaseUrl } from "../lib/database-url.mjs";
 
-const url = databaseUrl();
-if (!url) {
-  if (process.env.VERCEL) {
-    // Let the site deploy. It explains what is missing, and the next deploy sets the tables up.
-    console.warn("No database is connected yet, so no tables were created. Connect one in Vercel, then redeploy.");
-    process.exit(0);
-  }
-  console.error("DATABASE_URL is not set. Copy .env.example to .env and add your Postgres connection string.");
-  process.exit(1);
-}
-if (!/^postgres(ql)?:\/\/\S+$/.test(url)) {
-  console.error("DATABASE_URL is not a Postgres address. It must start with postgresql:// and have no quotes or spaces.");
-  process.exit(1);
+// With --deploy, a database that is missing or out of reach does not stop the deploy. The site
+// then says what is wrong, and the next deploy sets the tables up. Errors in the setup itself do stop it.
+function stop(message) {
+  console.error(`DATABASE NOT SET UP: ${message}`);
+  process.exit(process.argv.includes("--deploy") ? 0 : 1);
 }
 
-const client = new pg.Client({ connectionString: url });
-await client.connect();
+const url = databaseUrl();
+if (!url) stop("DATABASE_URL is not set. Add your Postgres connection string.");
+if (!/^postgres(ql)?:\/\/\S+$/.test(url)) {
+  stop("DATABASE_URL is not a Postgres address. It must start with postgresql:// and have no quotes or spaces.");
+}
+
+const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15_000 });
+try {
+  await client.connect();
+} catch (error) {
+  stop(`could not connect (${error.code ?? error.message}). Check that DATABASE_URL is the address of your online database.`);
+}
 try {
   await client.query("begin");
   await client.query("select pg_advisory_xact_lock(726354)"); // one setup at a time
