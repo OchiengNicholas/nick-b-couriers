@@ -1,5 +1,6 @@
 import "server-only";
 import pg from "pg";
+import { databaseUrl } from "./database-url.mjs";
 
 // Keep DATE columns as "YYYY-MM-DD" so a travel date never shifts with the time zone.
 pg.types.setTypeParser(1082, (value) => value);
@@ -8,8 +9,9 @@ const globalForDb = globalThis as unknown as { pool?: pg.Pool };
 
 export function db(): pg.Pool {
   if (!globalForDb.pool) {
-    if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-    globalForDb.pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    const connectionString = databaseUrl();
+    if (!connectionString) throw new Error("No database is connected");
+    globalForDb.pool = new pg.Pool({ connectionString, max: 5 });
   }
   return globalForDb.pool;
 }

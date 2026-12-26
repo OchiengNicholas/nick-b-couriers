@@ -3,13 +3,24 @@
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { durationMin, sampleDepartures, slugify, towns } from "../db/towns.mjs";
+import { databaseUrl } from "../lib/database-url.mjs";
 
-if (!process.env.DATABASE_URL) {
+const url = databaseUrl();
+if (!url) {
+  if (process.env.VERCEL) {
+    // Let the site deploy. It explains what is missing, and the next deploy sets the tables up.
+    console.warn("No database is connected yet, so no tables were created. Connect one in Vercel, then redeploy.");
+    process.exit(0);
+  }
   console.error("DATABASE_URL is not set. Copy .env.example to .env and add your Postgres connection string.");
   process.exit(1);
 }
+if (!/^postgres(ql)?:\/\/\S+$/.test(url)) {
+  console.error("DATABASE_URL is not a Postgres address. It must start with postgresql:// and have no quotes or spaces.");
+  process.exit(1);
+}
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const client = new pg.Client({ connectionString: url });
 await client.connect();
 try {
   await client.query("begin");

@@ -1,10 +1,22 @@
 import Link from "next/link";
 import { TripSearch } from "@/components/trip-search";
+import { databaseUrl } from "@/lib/database-url.mjs";
 import { kes } from "@/lib/format";
 import { addDays, BOOKING_WINDOW_DAYS, today } from "@/lib/time";
 import { getTowns } from "@/lib/trips";
 
 export default async function Home() {
+  if (!databaseUrl()) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 sm:px-6">
+        <h1 className="text-3xl font-extrabold">Almost ready</h1>
+        <p className="mt-3 text-slate">
+          The site is online but has no database yet. In Vercel, open this project’s Storage tab, connect a Neon
+          Postgres database, then redeploy.
+        </p>
+      </div>
+    );
+  }
   const towns = await getTowns();
   const tomorrow = addDays(today(), 1);
   return (

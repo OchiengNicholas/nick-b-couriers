@@ -5,12 +5,10 @@ Built with Next.js and Postgres.
 
 ## Put it online
 
-1. Create a **private** repository on GitHub and upload everything in this folder.
-2. At [vercel.com/new](https://vercel.com/new), import that repository.
-3. Add a Postgres database, for example Neon from Vercel's Storage tab. Check that the project has an
-   environment variable called `DATABASE_URL`.
-4. Add the environment variable `PAYMENT_PROVIDER` with the value `test`.
-5. Deploy. The first deploy creates the tables and loads the towns and sample timetable.
+1. At [vercel.com/new](https://vercel.com/new), import this repository and deploy it.
+2. In the project's Storage tab, create a Neon Postgres database and connect it to the project.
+3. Under Settings, Environment Variables, add `PAYMENT_PROVIDER` with the value `test`.
+4. Redeploy from the Deployments tab. This creates the tables and loads the towns and sample timetable.
 
 The site now works from start to finish with test payments. Test tickets say "Not valid for travel".
 
