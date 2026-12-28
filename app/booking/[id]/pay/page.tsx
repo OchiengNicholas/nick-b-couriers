@@ -35,7 +35,7 @@ export default async function Pay({ params }: PageProps<"/booking/[id]/pay">) {
           )}
         </section>
         <section className="panel p-5 sm:p-7" aria-label="Your trip">
-          <h2 className="text-xl font-extrabold">{booking.town} to Nairobi</h2>
+          <h2 className="text-xl font-extrabold">{booking.from_name} to {booking.to_name}</h2>
           <p className="mt-1 text-slate">{formatDate(booking.travel_date)} at {booking.depart_time}</p>
           <ul className="mt-5 border-t border-line">
             {booking.seats.map((s) => (

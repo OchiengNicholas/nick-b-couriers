@@ -4,8 +4,8 @@ import { useId, useRef, useState } from "react";
 import type { Town } from "@/lib/trips";
 
 /** A type-to-search list of towns. Typing a county finds the towns in it. */
-export function TownField({ towns, value, onChange }: {
-  towns: Town[]; value: Town | null; onChange: (town: Town | null) => void;
+export function TownField({ name, label, towns, value, onChange }: {
+  name: string; label: string; towns: Town[]; value: Town | null; onChange: (town: Town | null) => void;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -34,7 +34,7 @@ export function TownField({ towns, value, onChange }: {
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="label">Leaving from</label>
+      <label htmlFor={id} className="label">{label}</label>
       <input
         ref={input} id={id} className="field" placeholder="Town or county" required autoComplete="off"
         role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list"
@@ -58,7 +58,7 @@ export function TownField({ towns, value, onChange }: {
           else if (e.key === "Escape") setOpen(false);
         }}
       />
-      <input type="hidden" name="from" value={value?.slug ?? ""} />
+      <input type="hidden" name={name} value={value?.slug ?? ""} />
       {open && (
         <ul id={`${id}-list`} role="listbox" aria-label="Towns" onMouseDown={(e) => e.preventDefault()}
           className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-line bg-white py-1 shadow-lg">
@@ -69,7 +69,7 @@ export function TownField({ towns, value, onChange }: {
               <span className="text-sm text-slate">{t.county} County</span>
             </li>
           ))}
-          {!matches.length && <li className="px-3 py-3 text-slate">No town matches “{query}”. Try the nearest larger town or your county.</li>}
+          {!matches.length && <li className="px-3 py-3 text-slate">No other town matches “{query}”. Try the nearest larger town or your county.</li>}
         </ul>
       )}
     </div>

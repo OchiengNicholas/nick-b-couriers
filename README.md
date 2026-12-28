@@ -1,6 +1,6 @@
 # Nick B Couriers bus booking
 
-Passengers book a seat to Nairobi from any county in Kenya, pay by M-Pesa and print a receipt.
+Passengers book a seat between any two of 59 towns, covering every county in Kenya, pay by M-Pesa and print a receipt.
 Built with Next.js and Postgres.
 
 ## Put it online
@@ -48,15 +48,23 @@ Change them in your database's SQL editor. For example:
 ```sql
 -- Change a fare
 update nickb.schedules set fare_kes = 1800
-where town_id = (select id from nickb.towns where slug = 'mombasa') and depart_time = '06:30';
+where town_id = (select id from nickb.towns where slug = 'mombasa')
+  and to_town_id = (select id from nickb.towns where slug = 'nairobi') and depart_time = '06:30';
 
 -- Stop selling a departure (never delete one that has bookings)
 update nickb.schedules set active = false
-where town_id = (select id from nickb.towns where slug = 'mombasa') and depart_time = '19:00';
+where town_id = (select id from nickb.towns where slug = 'mombasa')
+  and to_town_id = (select id from nickb.towns where slug = 'nairobi') and depart_time = '19:00';
+
+-- Stop selling a whole route
+update nickb.schedules set active = false
+where town_id = (select id from nickb.towns where slug = 'mandera')
+  and to_town_id = (select id from nickb.towns where slug = 'kwale');
 
 -- Add a departure
-insert into nickb.schedules (town_id, depart_time, bus_class, fare_kes)
-select id, '08:00', 'standard', 1700 from nickb.towns where slug = 'mombasa';
+insert into nickb.schedules (town_id, to_town_id, road_km, duration_min, depart_time, bus_class, fare_kes)
+select a.id, b.id, 485, 525, '08:00', 'standard', 1700
+from nickb.towns a, nickb.towns b where a.slug = 'mombasa' and b.slug = 'nairobi';
 ```
 
 - Seat layouts are in `lib/seats.ts`.
@@ -69,8 +77,9 @@ select bs.seat, bs.passenger_name, b.phone, b.reference
 from nickb.booking_seats bs
 join nickb.bookings b on b.id = bs.booking_id and b.status = 'paid'
 join nickb.schedules s on s.id = b.schedule_id
-join nickb.towns t on t.id = s.town_id
-where t.slug = 'mombasa' and b.travel_date = '2027-01-10' and s.depart_time = '06:30'
+join nickb.towns f on f.id = s.town_id
+join nickb.towns t on t.id = s.to_town_id
+where f.slug = 'mombasa' and t.slug = 'nairobi' and b.travel_date = '2027-01-10' and s.depart_time = '06:30'
 order by length(bs.seat), bs.seat;
 ```
 

@@ -5,8 +5,8 @@ import "./globals.css";
 import { company } from "@/lib/company";
 
 export const metadata: Metadata = {
-  title: { default: `${company.name}: bus tickets to Nairobi`, template: `%s | ${company.name}` },
-  description: "Book a bus seat to Nairobi from any county in Kenya, pay by M-Pesa and print your ticket.",
+  title: { default: `${company.name}: bus tickets across Kenya`, template: `%s | ${company.name}` },
+  description: "Book a bus seat between towns in every county of Kenya, pay by M-Pesa and print your ticket.",
 };
 export const viewport: Viewport = { themeColor: "#205375" };
 export const dynamic = "force-dynamic";

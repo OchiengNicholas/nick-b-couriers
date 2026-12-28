@@ -37,7 +37,7 @@ export function arrival(date: string, time: string, durationMin: number) {
   const at = new Date(departureAt(date, time).getTime() + durationMin * 60_000);
   const clock = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(at);
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(at);
-  return { clock, nextDay: day !== date };
+  return { clock, laterDay: day === date ? null : formatShortDate(day) };
 }
 
 export function formatDate(date: string): string {

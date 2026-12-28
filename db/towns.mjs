@@ -1,6 +1,7 @@
 // [name, county, latitude, longitude, approximate road km to Nairobi]
-// Distances are estimates. Every county outside Nairobi has at least one town.
+// Distances are estimates. Every county has at least one town.
 export const towns = [
+  ["Nairobi", "Nairobi", -1.286, 36.817, 0],
   ["Mombasa", "Mombasa", -4.05, 39.67, 485],
   ["Kwale", "Kwale", -4.17, 39.45, 515],
   ["Kilifi", "Kilifi", -3.63, 39.85, 540],
@@ -75,6 +76,17 @@ export function sampleDepartures(km) {
     busClass,
     fare: busClass === "executive" ? Math.round((base * 1.4) / 50) * 50 : base,
   }));
+}
+
+/** Approximate road distance between two towns, for the sample timetable. */
+export function roadKm([, , lat1, lng1, km1], [, , lat2, lng2, km2]) {
+  if (!km1 || !km2) return km1 + km2;
+  const rad = Math.PI / 180;
+  const h = Math.sin(((lat2 - lat1) * rad) / 2) ** 2
+    + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2;
+  const straight = 2 * 6371 * Math.asin(Math.sqrt(h));
+  // Roads are longer than a straight line, but never longer than going through Nairobi.
+  return Math.min(Math.max(10, Math.round((straight * 1.3) / 5) * 5), km1 + km2);
 }
 
 export const durationMin = (km) => Math.max(30, Math.round((km / 55) * 4) * 15);

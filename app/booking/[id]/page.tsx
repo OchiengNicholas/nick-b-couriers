@@ -72,11 +72,11 @@ export default async function Ticket({ params }: PageProps<"/booking/[id]">) {
         {!real && <p className="bg-orange px-6 pt-2.5 pb-2 text-center font-bold">Test ticket. Not valid for travel.</p>}
 
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 pt-6">
-          <div><p className="text-2xl font-extrabold">{b.town}</p><p className="text-lg tabular-nums">{b.depart_time}</p></div>
+          <div><p className="text-2xl font-extrabold">{b.from_name}</p><p className="text-lg tabular-nums">{b.depart_time}</p></div>
           <svg viewBox="0 0 90 12" className="w-20 sm:w-36" role="img" aria-label="to">
             <path d="M5 6h74" stroke="var(--color-sky)" strokeWidth="2" /><circle cx="5" cy="6" r="3" fill="var(--color-navy)" /><circle cx="83" cy="6" r="5" fill="var(--color-orange)" />
           </svg>
-          <div className="text-right"><p className="text-2xl font-extrabold">Nairobi</p><p className="text-lg tabular-nums">about {arrives.clock}{arrives.nextDay && ", next day"}</p></div>
+          <div className="text-right"><p className="text-2xl font-extrabold">{b.to_name}</p><p className="text-lg tabular-nums">about {arrives.clock}{arrives.laterDay && `, ${arrives.laterDay}`}</p></div>
         </div>
 
         <div className="flex flex-col gap-6 px-6 pt-6 sm:flex-row sm:justify-between print:flex-row print:justify-between">

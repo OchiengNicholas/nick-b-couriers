@@ -7,21 +7,33 @@ create table if not exists nickb.towns (
   name         text not null,
   county       text not null,
   lat          double precision not null,
-  lng          double precision not null,
-  road_km      integer not null check (road_km > 0),
-  duration_min integer not null check (duration_min > 0)
+  lng          double precision not null
 );
 
--- One row per daily departure to Nairobi.
+-- One row per daily departure from one town to another.
 create table if not exists nickb.schedules (
-  id          serial primary key,
-  town_id     integer not null references nickb.towns(id),
-  depart_time time not null,
-  bus_class   text not null check (bus_class in ('standard', 'executive')),
-  fare_kes    integer not null check (fare_kes > 0),
-  active      boolean not null default true,
-  unique (town_id, depart_time)
+  id           serial primary key,
+  town_id      integer not null references nickb.towns(id),  -- where the bus leaves from
+  to_town_id   integer references nickb.towns(id),           -- where it goes
+  road_km      integer check (road_km > 0),
+  duration_min integer check (duration_min > 0),
+  depart_time  time not null,
+  bus_class    text not null check (bus_class in ('standard', 'executive')),
+  fare_kes     integer not null check (fare_kes > 0),
+  active       boolean not null default true
 );
+
+-- Older databases: distance and travel time used to belong to the town, measured to Nairobi.
+alter table nickb.schedules
+  add column if not exists to_town_id integer references nickb.towns(id),
+  add column if not exists road_km integer check (road_km > 0),
+  add column if not exists duration_min integer check (duration_min > 0);
+do $$ begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'nickb' and table_name = 'towns' and column_name = 'road_km') then
+    alter table nickb.towns alter column road_km drop not null, alter column duration_min drop not null;
+  end if;
+end $$;
 
 create table if not exists nickb.bookings (
   id              uuid primary key default gen_random_uuid(),

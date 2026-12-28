@@ -9,7 +9,7 @@ export type Booking = {
   id: string; reference: string; status: "pending" | "paid" | "expired" | "cancelled";
   schedule_id: number; travel_date: string; phone: string; seat_count: number; total_kes: number;
   hold_expires_at: Date; paid_at: Date | null; held: boolean;
-  depart_time: string; bus_class: Trip["bus_class"]; town: string; slug: string; duration_min: number;
+  depart_time: string; bus_class: Trip["bus_class"]; from_name: string; to_name: string; duration_min: number;
   seats: { seat: string; name: string; fare: number }[];
   payment: { provider: string; ref: string; receipt: string | null } | null;
   refund_due: boolean;
@@ -65,13 +65,14 @@ export async function getBooking(id: string): Promise<Booking | null> {
   const { rows } = await db().query(
     `select b.id, b.reference, b.status, b.schedule_id, b.travel_date, b.phone, b.seat_count, b.total_kes,
        b.hold_expires_at, b.paid_at, b.status = 'pending' and b.hold_expires_at > now() as held,
-       to_char(s.depart_time, 'HH24:MI') as depart_time, s.bus_class, t.name as town, t.slug, t.duration_min,
+       to_char(s.depart_time, 'HH24:MI') as depart_time, s.bus_class, f.name as from_name, t.name as to_name, s.duration_min,
        (select coalesce(json_agg(json_build_object('seat', seat, 'name', passenger_name, 'fare', fare_kes)
           order by length(seat), seat), '[]') from nickb.booking_seats where booking_id = b.id) as seats,
        (select json_build_object('provider', provider, 'ref', provider_ref, 'receipt', receipt_no) from nickb.payments
           where booking_id = b.id and status = 'succeeded' limit 1) as payment,
        exists (select 1 from nickb.payments where booking_id = b.id and status = 'refund_due') as refund_due
-     from nickb.bookings b join nickb.schedules s on s.id = b.schedule_id join nickb.towns t on t.id = s.town_id
+     from nickb.bookings b join nickb.schedules s on s.id = b.schedule_id 
+     join nickb.towns f on f.id = s.town_id join nickb.towns t on t.id = s.to_town_id
      where b.id = $1`,
     [id],
   );

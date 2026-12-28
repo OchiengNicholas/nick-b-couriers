@@ -12,7 +12,7 @@ export default async function Seats({ params }: PageProps<"/trips/[scheduleId]/[
   const { scheduleId, date } = await params;
   const trip = /^\d{1,9}$/.test(scheduleId) ? await getTrip(Number(scheduleId)) : null;
   if (!trip) notFound();
-  const back = `/trips?from=${trip.slug}&date=${date}`;
+  const back = `/trips?from=${trip.from_slug}&to=${trip.to_slug}&date=${date}`;
   if (!isOpen(date, trip.depart_time)) redirect(back);
   const taken = await getTakenSeats(trip.schedule_id, date);
 
@@ -21,7 +21,7 @@ export default async function Seats({ params }: PageProps<"/trips/[scheduleId]/[
       <Link href={back} className="link">Choose another bus</Link>
       <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl">Choose your seats</h1>
       <p className="mt-1 text-slate">
-        {trip.town} to Nairobi, {formatDate(date)} at {trip.depart_time}. {busClasses[trip.bus_class].label} bus: {busClasses[trip.bus_class].detail}.
+        {trip.from_name} to {trip.to_name}, {formatDate(date)} at {trip.depart_time}. {busClasses[trip.bus_class].label} bus: {busClasses[trip.bus_class].detail}.
       </p>
       <SeatPicker scheduleId={trip.schedule_id} date={date} busClass={trip.bus_class} fare={trip.fare_kes} taken={taken} />
     </div>
